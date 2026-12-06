@@ -18,9 +18,6 @@ public class InventoryRepository {
     private JdbcTemplate jdbcTemplate;
 
     public int[] updateInventory(List<OrderItemsEventDTO> itemsList) {
-
-        itemsList.sort(Comparator.comparingLong(OrderItemsEventDTO::getProductId));
-
         String sql = """
             update product_stocks ps
                 set
@@ -45,6 +42,31 @@ public class InventoryRepository {
             @Override
             public int getBatchSize() {
                 return itemsList.size();
+            }
+        });
+    }
+
+    public int[] releaseReservedItems(List<OrderItemsEventDTO> items) {
+        String sql = """
+            update product_stocks ps
+                set
+                    ps.product_reserved_quantity = ps.product_reserved_quantity - ?
+            where
+                ps.product_id = ?;
+        """;
+
+        return jdbcTemplate.batchUpdate(sql, new BatchPreparedStatementSetter() {
+
+            @Override
+            public void setValues(PreparedStatement ps, int i) throws SQLException {
+                var item = items.get(i);
+                ps.setLong(1, item.getProductQuantity());
+                ps.setLong(2, item.getProductId());
+            }
+
+            @Override
+            public int getBatchSize() {
+                return items.size();
             }
         });
     }
