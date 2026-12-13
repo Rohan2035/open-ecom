@@ -3,6 +3,7 @@ package com.openecom.orders.service;
 import com.openecom.constants.KafkaConstants;
 import com.openecom.events.OrderCreatedEvent;
 import com.openecom.events.OrderItemsEventDTO;
+import com.openecom.events.OrderOutOfStockEvent;
 import com.openecom.orders.dto.OrderItemsDTO;
 import com.openecom.orders.dto.OrderRequestDTO;
 import com.openecom.orders.entity.OrderDetails;
@@ -12,7 +13,9 @@ import com.openecom.orders.exception.OrdersException;
 import com.openecom.orders.repository.OrderDetailsRepository;
 import com.openecom.orders.repository.OrderItemsRepository;
 import com.openecom.orders.repository.ProductDetailsRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +30,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class OrderService {
 
     private static final String INITIATING = "INITIATING";
@@ -98,6 +102,17 @@ public class OrderService {
 
         return products.stream()
                 .collect(Collectors.toMap(ProductDetails::getProductName, ProductDetails::getProductPrice));
+    }
+
+    @Transactional
+    @KafkaListener(
+            topics = KafkaConstants.ORDER_OUT_OF_STOCK_TOPIC,
+            groupId = KafkaConstants.INVENTORY_SERVICE_GROUP)
+    public void orderOutOfStock(OrderOutOfStockEvent event) {
+        String orderCode = event.getOrderCode();
+
+
+        log.info("<======= Order failed for orderCode: {} ========>", orderCode);
     }
 
     private static String createOrderCode(Long clientId) {
