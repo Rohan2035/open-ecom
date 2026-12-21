@@ -25,9 +25,12 @@ public class OrderItems {
     @Column(name = "quantity")
     private Long quantity;
 
-    @Column(name = "price_per_unit")
+    @Column(name = "product_price")
     private BigDecimal productPrice;
 
     @Column(name = "product_name")
     private String productName;
+
+    @Column(name = "out_of_stock")
+    private Boolean outOfStock;
 }

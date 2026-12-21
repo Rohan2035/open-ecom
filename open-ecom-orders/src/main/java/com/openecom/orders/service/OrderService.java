@@ -111,8 +111,10 @@ public class OrderService {
     public void orderOutOfStock(OrderOutOfStockEvent event) {
         String orderCode = event.getOrderCode();
 
+        orderDetailsRepository.updateOrderDetails("OUT_OF_STOCK", orderCode);
+        orderItemsRepository.updateOrderItemStatus(orderCode);
 
-        log.info("<======= Order failed for orderCode: {} ========>", orderCode);
+        log.info("<==== Out of stock for order code: {} ====>", orderCode);
     }
 
     private static String createOrderCode(Long clientId) {
