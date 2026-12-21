@@ -33,8 +33,6 @@ import java.util.stream.Collectors;
 @Slf4j
 public class OrderService {
 
-    private static final String INITIATING = "INITIATING";
-
     private final OrderDetailsRepository orderDetailsRepository;
     private final ProductDetailsRepository productDetailsRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
