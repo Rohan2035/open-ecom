@@ -10,5 +10,5 @@ import java.util.Optional;
 @Repository
 public interface ProductDetailsRepository extends JpaRepository<ProductDetails, Long> {
 
-    Optional<List<ProductDetails>> findByProductNameIn(List<String> productNames);
+    Optional<List<ProductDetails>> findByProductIdIn(List<Long> productId);
 }

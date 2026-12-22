@@ -59,7 +59,7 @@ public class OrderService {
         var productMap = fetchProductDetails(orderRequestDTO);
 
         for(var orderItems : orderRequestDTO.getOrderItems()) {
-            BigDecimal amount = productMap.get(orderItems.getProductName());
+            BigDecimal amount = productMap.get(orderItems.getProductId());
             if(amount == null) throw new OrdersException("Product amount not found");
 
             amount = amount.multiply(new BigDecimal(orderItems.getProductQuantity()));
@@ -83,23 +83,12 @@ public class OrderService {
 
         kafkaTemplate.send(KafkaConstants.ORDER_CREATED_TOPIC, orderCode, event);
 
+        log.info("Order Successfully created for orderCode: {}", orderCode);
+
         return Map.of(
                 "status", "order successfully created",
                 "orderCode", orderCode
         );
-    }
-
-    private Map<String, BigDecimal> fetchProductDetails(OrderRequestDTO orderRequestDTO) {
-        List<String> productNames = orderRequestDTO.getOrderItems()
-                .stream()
-                .map(OrderItemsDTO::getProductName)
-                .collect(Collectors.toList());
-
-        List<ProductDetails> products = productDetailsRepository.findByProductNameIn(productNames)
-                .orElseThrow(() -> new RuntimeException("Products not found"));
-
-        return products.stream()
-                .collect(Collectors.toMap(ProductDetails::getProductName, ProductDetails::getProductPrice));
     }
 
     @Transactional
@@ -115,6 +104,19 @@ public class OrderService {
         log.info("<==== Out of stock for order code: {} ====>", orderCode);
     }
 
+    private Map<Long, BigDecimal> fetchProductDetails(OrderRequestDTO orderRequestDTO) {
+        List<Long> productNames = orderRequestDTO.getOrderItems()
+                .stream()
+                .map(OrderItemsDTO::getProductId)
+                .collect(Collectors.toList());
+
+        List<ProductDetails> products = productDetailsRepository.findByProductIdIn(productNames)
+                .orElseThrow(() -> new RuntimeException("Products not found"));
+
+        return products.stream()
+                .collect(Collectors.toMap(ProductDetails::getProductId, ProductDetails::getProductPrice));
+    }
+
     private static String createOrderCode(Long clientId) {
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         String shortUuid = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
@@ -125,7 +127,7 @@ public class OrderService {
 
     private static List<OrderItems> mapToOrderItemsEntity(List<OrderItemsDTO> orderItemsDTOS,
                                                     String orderCode,
-                                                    Map<String, BigDecimal> productMap) {
+                                                    Map<Long, BigDecimal> productMap) {
 
         List<OrderItems> orderItems = new ArrayList<>();
         for(OrderItemsDTO dto : orderItemsDTOS) {
@@ -134,7 +136,7 @@ public class OrderService {
             orderItem.setOrderCode(orderCode);
             orderItem.setProductName(dto.getProductName());
             orderItem.setProductId(dto.getProductId());
-            orderItem.setProductPrice(productMap.get(dto.getProductName()));
+            orderItem.setProductPrice(productMap.get(dto.getProductId()));
             orderItem.setQuantity(dto.getProductQuantity());
 
             orderItems.add(orderItem);
